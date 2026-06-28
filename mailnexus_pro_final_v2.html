@@ -1,0 +1,650 @@
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  .app { display: flex; height: 600px; background: #0a0a0f; color: #e0e0e0; font-size: 13px; overflow: hidden; }
+  .sidebar { width: 210px; min-width: 210px; background: #0f0f1a; border-right: 1px solid #1e1e2e; display: flex; flex-direction: column; overflow-y: auto; }
+  .sidebar-logo { padding: 16px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1e1e2e; }
+  .logo-icon { width: 32px; height: 32px; background: #4f46e5; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-text { font-size: 14px; font-weight: 600; color: #fff; }
+  .sb-section { padding: 14px 10px 4px; font-size: 10px; color: #555; letter-spacing: .08em; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin: 1px 6px; border-radius: 6px; cursor: pointer; color: #888; font-size: 13px; }
+  .nav-item:hover { background: #1a1a2e; color: #ccc; }
+  .nav-item.active { background: #1e1b4b; color: #a5b4fc; }
+  .nav-item i { font-size: 15px; }
+  .totp-wrap { padding: 8px 10px; border-top: 1px solid #1e1e2e; }
+  .totp-hdr { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 6px 2px; color: #666; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+  .totp-body { padding: 6px 2px; }
+  .totp-inp { background: #050510; border: 1px solid #1e1e2e; border-radius: 5px; padding: 6px 10px; color: #888; font-size: 11px; width: 100%; font-family: monospace; }
+  .totp-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .totp-dig { font-size: 16px; color: #4f46e5; font-family: monospace; letter-spacing: 4px; flex: 1; }
+  .totp-copy { background: #1a1a2e; border: 1px solid #2a2a3e; color: #666; border-radius: 5px; padding: 5px 8px; cursor: pointer; }
+  .totp-bar { height: 3px; background: #1a1a2e; border-radius: 3px; margin-top: 8px; }
+  .totp-fill { height: 3px; background: #4f46e5; border-radius: 3px; width: 0%; }
+  .sb-bottom { padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+  .btn-stop-be { background: #7f1d1d; color: #fca5a5; border: none; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 12px; width: 100%; display: flex; align-items: center; gap: 8px; justify-content: center; }
+  .be-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #666; }
+  .dot-g { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .pro-badge { background: #2e1065; color: #a78bfa; border-radius: 6px; padding: 7px 12px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  .main { flex: 1; overflow-y: auto; background: #0a0a0f; }
+  .page { display: none; padding: 24px 28px; }
+  .page.active { display: block; }
+  .pg-title { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .pg-sub { color: #555; font-size: 12px; margin-bottom: 20px; }
+  .card { background: #0d0d1a; border: 1px solid #1e1e2e; border-radius: 10px; padding: 20px; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .card-sub { font-size: 12px; color: #555; margin-bottom: 14px; }
+  .card-sub code { background: #1a1a2e; border-radius: 4px; padding: 1px 6px; font-family: monospace; color: #a5b4fc; font-size: 10px; }
+
+  /* stats */
+  .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 18px; }
+  .stat-card { background: #111120; border: 1px solid #1e1e2e; border-radius: 10px; padding: 16px; }
+  .stat-lbl { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+  .stat-val { font-size: 26px; font-weight: 700; color: #fff; }
+  .terminal-body { background: #050510; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 11px; min-height: 65px; color: #555; }
+  .terminal-body span { color: #4f46e5; } .terminal-body b { color: #22c55e; }
+  .btn-outline { background: transparent; border: 1px solid #2a2a3e; color: #888; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 5px; }
+  .no-code { color: #ef4444; font-size: 12px; }
+
+  /* process */
+  .strat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .strat-item { border: 1px solid #1e1e2e; border-radius: 8px; padding: 14px; cursor: pointer; position: relative; transition: all .15s; }
+  .strat-item:hover { border-color: #4f46e5; background: #0f0f20; }
+  .strat-item.selected { border-color: #4f46e5; background: #13113a; }
+  .strat-item .chk { position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 50%; background: #4f46e5; display: none; align-items: center; justify-content: center; }
+  .strat-item.selected .chk { display: flex; }
+  .slbl { font-size: 10px; color: #4f46e5; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+  .sttl { font-size: 13px; font-weight: 600; color: #e0e0e0; margin-bottom: 4px; }
+  .sdsc { font-size: 11px; color: #555; line-height: 1.5; }
+  .linked-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #1e1e2e; font-size: 12px; color: #555; }
+  .toggle { width: 32px; height: 18px; border-radius: 9px; cursor: pointer; position: relative; }
+  .toggle.off { background: #1e1e2e; } .toggle.on { background: #4f46e5; }
+  .toggle-knob { width: 14px; height: 14px; border-radius: 50%; position: absolute; top: 2px; transition: all .2s; }
+  .toggle.off .toggle-knob { left: 2px; background: #444; } .toggle.on .toggle-knob { left: 16px; background: #fff; }
+  .ops-panel { display: none; } .ops-panel.visible { display: block; }
+  .ops-card { background: #0d0d1a; border: 1px solid #1e1e2e; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+  .ops-title { font-size: 13px; font-weight: 600; color: #a5b4fc; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #1e1e2e; }
+  .op-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; margin-bottom: 8px; }
+  .op-btn { background: #0d0d1a; border: 1px solid #1e1e2e; border-radius: 6px; padding: 8px 6px; cursor: pointer; font-size: 11px; color: #888; display: flex; align-items: center; gap: 5px; transition: all .15s; }
+  .op-btn:hover { background: #13113a; color: #ccc; } .op-btn.active { border-color: #4f46e5; background: #13113a; color: #a5b4fc; }
+  .sel-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .btn-sel { background: transparent; border: 1px solid #1e1e2e; color: #666; border-radius: 5px; padding: 3px 9px; cursor: pointer; font-size: 11px; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .f-lbl { font-size: 11px; color: #555; margin-bottom: 4px; }
+  .f-inp { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 7px 10px; color: #888; font-size: 12px; width: 100%; }
+  .btn-gen2 { background: #13113a; border: 1px solid #4f46e5; color: #a5b4fc; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .add-btn { background: #0a0a15; border: 1px solid #1e1e2e; color: #666; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 11px; width: 100%; margin-top: 4px; }
+
+  /* Step 5 */
+  .cc-row { display: grid; grid-template-columns: 130px 1fr; gap: 18px; align-items: start; margin-bottom: 18px; }
+  .cc-inp { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 10px; color: #fff; font-size: 16px; font-weight: 600; width: 100%; text-align: center; }
+  .cc-hint { font-size: 12px; color: #555; line-height: 1.8; padding-top: 8px; }
+  .cc-hint b { color: #e0e0e0; }
+  .series-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 14px; }
+  .ser-item { border: 1px solid #1e1e2e; border-radius: 8px; padding: 12px 10px; cursor: pointer; position: relative; transition: all .15s; }
+  .ser-item:hover { border-color: #4f46e5; background: #0f0f20; }
+  .ser-item.selected { border-color: #4f46e5; background: #13113a; }
+  .ser-radio { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #555; position: absolute; top: 10px; left: 10px; }
+  .ser-item.selected .ser-radio { border-color: #4f46e5; background: #4f46e5; }
+  .ser-code { font-size: 11px; font-weight: 700; color: #4f46e5; margin-bottom: 5px; margin-left: 18px; }
+  .ser-desc { font-size: 10px; color: #888; line-height: 1.5; }
+  .excel-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .btn-excel { background: #1a1a2e; border: 1px solid #2a2a3e; color: #888; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .excel-file { flex: 1; background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 7px 12px; font-size: 12px; color: #444; }
+  .rows-box { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 7px 12px; font-size: 12px; color: #555; }
+  .action-bar { display: flex; gap: 10px; margin-top: 14px; }
+  .btn-start { background: #4f46e5; color: #fff; border: none; border-radius: 6px; padding: 9px 16px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+  .btn-stop-proc { background: #1a1a2e; border: 1px solid #ef4444; color: #ef4444; border-radius: 6px; padding: 9px 16px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+  .btn-clear-d { background: #1a1a2e; border: 1px solid #2a2a3e; color: #888; border-radius: 6px; padding: 9px 16px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+
+  /* results */
+  .tab-btn { background: #1a1a2e; border: 1px solid #2a2a3e; color: #ccc; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+  .tab-btn.active-tab { background: #222244; border-color: #4f46e5; color: #a5b4fc; }
+  .gen-rpt-btn { background: #4f46e5; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+  .del-btn-r { background: #c0392b; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+  .empty-msg { font-size: 12px; color: #444; font-style: italic; margin-top: 12px; }
+  .step-sel { background: #111120; border: 1px solid #2a2a3e; border-radius: 6px; padding: 8px 12px; color: #ccc; font-size: 12px; cursor: pointer; }
+  .xls-gen-btn { background: #4f46e5; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+
+  /* proxy */
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .mode-opt { border: 1px solid #1e1e2e; border-radius: 8px; padding: 16px; text-align: center; cursor: pointer; transition: all .15s; }
+  .mode-opt:hover { border-color: #4f46e5; }
+  .mode-opt.selected { border-color: #4f46e5; background: #13113a; }
+  .mode-opt-icon { font-size: 20px; color: #555; margin-bottom: 6px; }
+  .mode-opt.selected .mode-opt-icon { color: #a5b4fc; }
+  .mode-opt-title { font-size: 13px; font-weight: 600; color: #ccc; margin-bottom: 2px; }
+  .mode-opt-sub { font-size: 11px; color: #555; }
+  .mode-status { font-size: 12px; color: #555; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .dot-sm { width: 6px; height: 6px; border-radius: 50%; background: #4f46e5; }
+  .proxy-formats { font-size: 11px; color: #555; margin-bottom: 10px; line-height: 1.9; }
+  .proxy-formats code { background: #1a1a2e; border-radius: 3px; padding: 1px 5px; font-family: monospace; color: #888; font-size: 10px; }
+  .proxy-ta { background: #050510; border: 1px solid #1e1e2e; border-radius: 6px; padding: 10px; color: #777; font-size: 11px; width: 100%; height: 110px; font-family: monospace; resize: vertical; }
+  .proxy-count-row { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; }
+  .proxy-ok { color: #22c55e; display: flex; align-items: center; gap: 5px; }
+  .sec-div { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #1e1e2e; margin-top: 4px; }
+  .os-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 12px; }
+  .os-btn { border: 1px solid #1e1e2e; border-radius: 6px; padding: 10px 5px; text-align: center; cursor: pointer; transition: all .15s; }
+  .os-btn:hover { border-color: #4f46e5; }
+  .os-btn.selected { border-color: #4f46e5; background: #13113a; }
+  .os-btn-icon { font-size: 16px; color: #555; margin-bottom: 4px; }
+  .os-btn.selected .os-btn-icon { color: #a5b4fc; }
+  .os-btn-title { font-size: 11px; font-weight: 600; color: #ccc; margin-bottom: 2px; }
+  .os-btn-sub { font-size: 10px; color: #555; }
+  .ua-box { background: #050510; border: 1px solid #1e1e2e; border-radius: 6px; padding: 9px 12px; font-family: monospace; font-size: 11px; color: #666; margin-bottom: 14px; word-break: break-all; }
+  .tz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .tz-opt { border: 1px solid #1e1e2e; border-radius: 6px; padding: 12px; cursor: pointer; transition: all .15s; }
+  .tz-opt:hover { border-color: #4f46e5; }
+  .tz-opt.selected { border-color: #4f46e5; background: #13113a; }
+  .tz-title { font-size: 12px; font-weight: 600; color: #ccc; margin-bottom: 3px; }
+  .tz-sub { font-size: 11px; color: #555; }
+  .fp-note { font-size: 11px; color: #555; margin-bottom: 12px; line-height: 1.6; }
+  .debug-grid { display: grid; grid-template-columns: 120px 1fr; gap: 14px; margin-bottom: 12px; }
+  .d-lbl { font-size: 11px; color: #555; margin-bottom: 5px; }
+  .d-inp { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 8px 10px; color: #888; font-size: 12px; width: 100%; }
+  .d-sel { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 8px 10px; color: #888; font-size: 12px; width: 100%; cursor: pointer; }
+  .debug-none { font-size: 12px; color: #444; font-style: italic; margin-bottom: 10px; }
+  .debug-note { font-size: 11px; color: #555; line-height: 1.6; margin-bottom: 12px; }
+  .save-btn { background: #4f46e5; color: #fff; border: none; border-radius: 6px; padding: 9px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+  .save-btn:hover { background: #4338ca; }
+  .reload-btn { background: transparent; border: 1px solid #2a2a3e; color: #888; border-radius: 6px; padding: 9px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+  .launch-btn { background: #16a34a; color: #fff; border: none; border-radius: 6px; padding: 9px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+  .close-all-btn { background: #7f1d1d; color: #fca5a5; border: none; border-radius: 6px; padding: 9px 14px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* config */
+  .cfg-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .cfg-lbl { font-size: 11px; color: #666; margin-bottom: 5px; }
+  .cfg-inp { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 9px 12px; color: #888; font-size: 12px; width: 100%; }
+  .cfg-inp-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .icon-btn { background: #1a1a2e; border: 1px solid #2a2a3e; color: #888; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
+  .gen-sm { background: #13113a; border: 1px solid #4f46e5; color: #a5b4fc; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .dot-red { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .check-btn { background: #1a1a2e; border: 1px solid #2a2a3e; color: #888; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+  .status-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .hint-txt { font-size: 11px; color: #445; margin: 4px 0 10px; }
+  .url-field { margin-bottom: 10px; }
+  .url-lbl { font-size: 11px; color: #555; margin-bottom: 4px; }
+  .select-inp { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 9px 10px; color: #888; font-size: 12px; width: 100%; }
+  .bottom-bar { display: flex; gap: 10px; margin-top: 8px; }
+
+  /* tools */
+  .tools-tabs { display: flex; gap: 2px; border-bottom: 1px solid #1e1e2e; margin-bottom: 16px; flex-wrap: wrap; }
+  .t-tab { padding: 8px 12px; font-size: 12px; color: #555; cursor: pointer; border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .t-tab:hover { color: #888; }
+  .t-tab.active { color: #a5b4fc; border-bottom-color: #4f46e5; }
+  .tool-panel { display: none; }
+  .tool-panel.active { display: block; }
+  .tools-search { background: #0a0a15; border: 1px solid #1e1e2e; border-radius: 6px; padding: 8px 12px; color: #888; font-size: 12px; width: 100%; margin-bottom: 10px; }
+  .tools-count { text-align: right; font-size: 11px; color: #555; margin-bottom: 8px; }
+  .file-list { border: 1px solid #1e1e2e; border-radius: 8px; overflow: hidden; }
+  .file-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid #111120; font-size: 12px; }
+  .file-item:last-child { border-bottom: none; }
+  .file-name { color: #888; display: flex; align-items: center; gap: 8px; }
+  .file-meta { color: #444; font-size: 11px; }
+  .no-files { font-size: 12px; color: #444; font-style: italic; text-align: center; padding: 28px; }
+  .pagination { display: flex; align-items: center; gap: 10px; margin-top: 12px; justify-content: center; font-size: 12px; color: #555; }
+  .pg-btn { background: #0d0d1a; border: 1px solid #1e1e2e; color: #888; border-radius: 5px; padding: 5px 12px; cursor: pointer; }
+  .garbage-btn { background: #7f1d1d; color: #fca5a5; border: none; border-radius: 6px; padding: 9px 16px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; margin-top: 10px; }
+  .cache-btn { background: #4f46e5; color: #fff; border: none; border-radius: 6px; padding: 9px 16px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 7px; margin-top: 10px; }
+  .totp-tool-inp { background: #050510; border: 1px solid #1e1e2e; border-radius: 6px; padding: 9px 12px; color: #888; font-size: 12px; font-family: monospace; width: 100%; margin-bottom: 10px; }
+  .totp-result { background: #050510; border: 1px solid #1e1e2e; border-radius: 8px; padding: 16px; text-align: center; }
+  .totp-big { font-size: 32px; font-weight: 700; color: #4f46e5; font-family: monospace; letter-spacing: 6px; }
+  .license-box { background: #050510; border: 1px solid #1e1e2e; border-radius: 8px; padding: 16px; }
+  .lic-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #111120; font-size: 12px; }
+  .lic-row:last-child { border-bottom: none; }
+  .lic-key { color: #555; }
+  .lic-val { color: #a5b4fc; }
+
+  /* about */
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .about-card { background: #0d0d1a; border: 1px solid #1e1e2e; border-radius: 10px; padding: 18px; }
+  .about-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #111120; font-size: 12px; }
+  .about-row:last-child { border-bottom: none; }
+  .about-key { color: #555; }
+  .about-val a { color: #a5b4fc; text-decoration: none; }
+  .warning-box { background: #1c0a0a; border: 1px solid #7f1d1d; border-radius: 8px; padding: 12px; margin-top: 12px; }
+  .warning-title { color: #ef4444; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .warning-text { color: #888; font-size: 11px; line-height: 1.6; }
+</style>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="ti ti-key" style="color:#fff;font-size:16px;"></i></div>
+      <span class="logo-text">MailNexus Pro</span>
+    </div>
+    <div class="sb-section">Main</div>
+    <div class="nav-item" onclick="showPage('dashboard',this)"><i class="ti ti-layout-dashboard"></i> Dashboard</div>
+    <div class="nav-item" onclick="showPage('process',this)"><i class="ti ti-settings-2"></i> Process Accounts</div>
+    <div class="nav-item" onclick="showPage('results',this)"><i class="ti ti-chart-line"></i> Results</div>
+    <div class="sb-section">Settings</div>
+    <div class="nav-item" onclick="showPage('config',this)"><i class="ti ti-tool"></i> Configuration</div>
+    <div class="nav-item" onclick="showPage('proxy',this)"><i class="ti ti-world"></i> Proxy Manager</div>
+    <div class="nav-item active" onclick="showPage('tools',this)"><i class="ti ti-briefcase"></i> Tools</div>
+    <div class="nav-item" onclick="showPage('about',this)"><i class="ti ti-info-circle"></i> About</div>
+    <div class="totp-wrap">
+      <div class="totp-hdr" onclick="toggleTotp()">
+        <span><i class="ti ti-key" style="font-size:12px;margin-right:4px;"></i> TOTP TOOL</span>
+        <i class="ti ti-chevron-down" id="totp-chev"></i>
+      </div>
+      <div class="totp-body" id="totp-body">
+        <input class="totp-inp" placeholder="Paste authenticator key..." id="totp-key" oninput="calcTotp()" />
+        <div class="totp-row">
+          <span class="totp-dig" id="totp-dig">-- -- --</span>
+          <button class="totp-copy" onclick="copyTotp()"><i class="ti ti-copy" style="font-size:12px;"></i></button>
+        </div>
+        <div class="totp-bar"><div class="totp-fill" id="totp-fill"></div></div>
+      </div>
+    </div>
+    <div class="sb-bottom">
+      <button class="btn-stop-be"><i class="ti ti-square"></i> Stop Backend</button>
+      <div class="be-status"><span class="dot-g"></span> Backend: Online</div>
+      <div class="pro-badge"><i class="ti ti-key" style="font-size:13px;"></i> PRO · 18d left</div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page" id="page-dashboard">
+      <div class="pg-title">Overview</div>
+      <div class="pg-sub">Real-time telemetry and execution metrics.</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-users" style="font-size:13px;"></i> Total Accounts</div><div class="stat-val">0</div></div>
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-circle-check" style="font-size:13px;color:#22c55e;"></i> Successful</div><div class="stat-val">0</div></div>
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-alert-circle" style="font-size:13px;color:#ef4444;"></i> Failed</div><div class="stat-val">0</div></div>
+        <div class="stat-card"><div class="stat-lbl"><i class="ti ti-clock" style="font-size:13px;color:#f59e0b;"></i> Pending / Skipped</div><div class="stat-val">0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-terminal-2"></i> Terminal Output</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#555;margin-bottom:6px;"><span>Idle</span><span>0%</span></div>
+        <div style="background:#1a1a2e;border-radius:3px;height:4px;margin-bottom:10px;"></div>
+        <div style="text-align:right;font-size:11px;color:#4f46e5;margin-bottom:6px;">WAITING_FOR_JOB</div>
+        <div class="terminal-body"><span>[05:40:11]</span> <b>[SETUP]</b> Chromium OK (inbuilt): C:\Users\Hassan\AppData\Local\Programs\Gmail Bot Pro\resources\playwright\chromium-1288\chrome-win64\chrome.exe</div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="btn-outline" style="font-size:11px;padding:4px 10px;"><i class="ti ti-trash" style="font-size:12px;"></i> Clear Log</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-message-2"></i> SMS Relay Monitor</div>
+        <div style="color:#555;font-size:12px;margin-bottom:12px;">Check if SMS codes are being received from the phone relay app.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div><div style="font-size:11px;color:#555;margin-bottom:3px;">Last Code Received:</div><span style="font-size:13px;color:#666;">--</span></div>
+          <div><div style="font-size:11px;color:#555;margin-bottom:3px;">From:</div><span style="font-size:13px;color:#666;">--</span></div>
+          <div><div style="font-size:11px;color:#555;margin-bottom:3px;">Status:</div><span class="no-code">No codes yet</span></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-outline"><i class="ti ti-send" style="font-size:12px;"></i> Send Test Code</button>
+          <button class="btn-outline"><i class="ti ti-refresh" style="font-size:12px;"></i> Check Latest</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROCESS ACCOUNTS -->
+    <div class="page" id="page-process">
+      <div class="pg-title">Job Configuration</div>
+      <div class="pg-sub">Configure and deploy headless worker strategies.</div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-stack-2"></i> 1. Execution Strategy</div>
+        <div class="card-sub">Select one or more steps. Each step shows its own operations below.</div>
+        <div class="strat-grid">
+          <div class="strat-item" id="strat-1" onclick="toggleStep(1)"><div class="chk"><i class="ti ti-check" style="font-size:11px;color:#fff;"></i></div><div class="slbl">Step 1</div><div class="sttl">Language Change &amp; Sign Out</div><div class="sdsc">Changes account language to English (US) and signs out all sessions.</div></div>
+          <div class="strat-item" id="strat-2" onclick="toggleStep(2)"><div class="chk"><i class="ti ti-check" style="font-size:11px;color:#fff;"></i></div><div class="slbl">Step 2</div><div class="sttl">Account Security Operations</div><div class="sdsc">Password change, 2FA setup, recovery email/phone, backup codes, device management.</div></div>
+          <div class="strat-item" id="strat-3" onclick="toggleStep(3)"><div class="chk"><i class="ti ti-check" style="font-size:11px;color:#fff;"></i></div><div class="slbl">Step 3</div><div class="sttl">Maps Review Management</div><div class="sdsc">Delete reviews, write new reviews with star rating, toggle profile lock.</div></div>
+          <div class="strat-item" id="strat-4" onclick="toggleStep(4)"><div class="chk"><i class="ti ti-check" style="font-size:11px;color:#fff;"></i></div><div class="slbl">Step 4</div><div class="sttl">Account Appeal Management</div><div class="sdsc">Submit appeals for flagged accounts, remove refused appeals, check live appeal status.</div></div>
+          <div class="strat-item" id="strat-5" onclick="toggleStep(5)" style="grid-column:span 2;"><div class="chk"><i class="ti ti-check" style="font-size:11px;color:#fff;"></i></div><div class="slbl">Step 5</div><div class="sttl">Find Gmails</div><div class="sdsc">Check if Gmail accounts exist by typing email/phone on the Google sign-in page.</div></div>
+        </div>
+        <div class="linked-row"><div class="toggle off" id="linked-toggle" onclick="toggleLinked()"><div class="toggle-knob"></div></div><i class="ti ti-link" style="font-size:14px;"></i><span id="linked-lbl">Linked Mode — Select 2+ steps to enable. Linked = single login, all ops in one session.</span></div>
+      </div>
+      <!-- ops 1 -->
+      <div id="ops-1" class="ops-panel"><div class="ops-card"><div class="ops-title"><i class="ti ti-language" style="font-size:14px;"></i> Step 1 — Language Change &amp; Sign Out</div><div class="sel-row"><button class="btn-sel" onclick="selAll('g1')">✓ Select All</button><button class="btn-sel" onclick="deselAll('g1')">✕ Deselect</button></div><div class="op-grid" id="g1"><div class="op-btn active" onclick="toggleOp(this)"><i class="ti ti-language" style="font-size:12px;"></i> Language Change</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-activity" style="font-size:12px;"></i> Activity Fix</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-shield-check" style="font-size:12px;"></i> Safe Browsing ON</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-shield-off" style="font-size:12px;"></i> Safe Browsing OFF</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-map-pin" style="font-size:12px;"></i> Map Used Filter</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-calendar" style="font-size:12px;"></i> Gmail Creation Year</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-world" style="font-size:12px;"></i> Gmail Country</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-ban" style="font-size:12px;"></i> Restriction Check</div></div></div></div>
+      <!-- ops 2 -->
+      <div id="ops-2" class="ops-panel"><div class="ops-card"><div class="ops-title"><i class="ti ti-shield-lock" style="font-size:14px;"></i> Step 2 — Account Security Operations</div><div class="input-row"><div><div class="f-lbl">New Password Injector</div><div style="display:flex;gap:8px;"><input class="f-inp" placeholder="Leave empty to maintain existing" style="flex:1;" /><button class="btn-gen2">Generate</button></div></div><div><div class="f-lbl">Recovery Emails</div><input class="f-inp" placeholder="e.g. mh10101415@gmail.com" /><button class="add-btn">+ Add Email</button></div></div><div class="input-row"><div><div class="f-lbl">Recovery Phones</div><input class="f-inp" placeholder="e.g. +923081876063" /><button class="add-btn">+ Add Phone</button></div><div><div class="f-lbl">Concurrent Threads</div><input class="f-inp" value="5" type="number" /></div></div><div class="sel-row"><button class="btn-sel" onclick="selAll('g2')">✓ Select All</button><button class="btn-sel" onclick="deselAll('g2')">✕ Deselect</button></div><div class="op-grid" id="g2"><div class="op-btn active" onclick="toggleOp(this)"><i class="ti ti-key" style="font-size:12px;"></i> Change Password</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-phone-plus" style="font-size:12px;"></i> Add Recovery Phone</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-phone-off" style="font-size:12px;"></i> Remove Recovery Phone</div><div class="op-btn active" onclick="toggleOp(this)"><i class="ti ti-mail-plus" style="font-size:12px;"></i> Add Recovery Email</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-mail-off" style="font-size:12px;"></i> Remove Recovery Email</div><div class="op-btn active" onclick="toggleOp(this)"><i class="ti ti-shield-lock" style="font-size:12px;"></i> Add Authenticator</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-shield-x" style="font-size:12px;"></i> Remove Authenticator</div><div class="op-btn active" onclick="toggleOp(this)"><i class="ti ti-apps" style="font-size:12px;"></i> Generate Backup Codes</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-trash" style="font-size:12px;"></i> Remove Backup Codes</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-device-mobile-plus" style="font-size:12px;"></i> Add 2FA Phone</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-device-mobile-off" style="font-size:12px;"></i> Remove 2FA Phone</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-devices-off" style="font-size:12px;"></i> Remove All Devices</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-user-edit" style="font-size:12px;"></i> Change Name</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-user-check" style="font-size:12px;"></i> Security Checkup</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-lock" style="font-size:12px;"></i> Enable 2FA</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-lock-open" style="font-size:12px;"></i> Disable 2FA</div></div></div></div>
+      <!-- ops 3 -->
+      <div id="ops-3" class="ops-panel"><div class="ops-card"><div class="ops-title"><i class="ti ti-map" style="font-size:14px;"></i> Step 3 — Maps Review Management</div><div class="sel-row"><button class="btn-sel" onclick="selAll('g3')">✓ Select All</button><button class="btn-sel" onclick="deselAll('g3')">✕ Deselect</button></div><div class="op-grid" id="g3"><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-star-off" style="font-size:12px;"></i> Delete All Reviews</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-file-x" style="font-size:12px;"></i> Delete Draft Reviews</div><div class="op-btn active" onclick="toggleOp(this)"><i class="ti ti-pencil" style="font-size:12px;"></i> Write Review</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-lock" style="font-size:12px;"></i> Profile Lock ON</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-lock-open" style="font-size:12px;"></i> Profile Lock OFF</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-share" style="font-size:12px;"></i> Get Share Link</div></div></div></div>
+      <!-- ops 4 -->
+      <div id="ops-4" class="ops-panel"><div class="ops-card"><div class="ops-title"><i class="ti ti-flag" style="font-size:14px;"></i> Step 4 — Account Appeal Management</div><div class="sel-row"><button class="btn-sel" onclick="selAll('g4')">✓ Select All</button><button class="btn-sel" onclick="deselAll('g4')">✕ Deselect</button></div><div class="op-grid" id="g4"><div class="op-btn active" onclick="toggleOp(this)"><i class="ti ti-flag" style="font-size:12px;"></i> Do All Appeal</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-trash" style="font-size:12px;"></i> Delete Refused Appeals</div><div class="op-btn" onclick="toggleOp(this)"><i class="ti ti-eye" style="font-size:12px;"></i> Live Check Status</div></div></div></div>
+      <!-- ops 5 - Find Gmails -->
+      <div id="ops-5" class="ops-panel">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-globe"></i> Step 5 — Country Code &amp; Password Series</div>
+          <div class="card-sub">Configure country code and password pattern for Find Gmails.</div>
+          <div class="cc-row">
+            <div><div style="font-size:11px;color:#666;margin-bottom:6px;">Country Code</div><input class="cc-inp" value="+880" /></div>
+            <div class="cc-hint">Prepended to every number from Excel.<br>e.g. <b>+880</b>, +91, +1, +44</div>
+          </div>
+          <div style="font-size:14px;font-weight:600;color:#fff;display:flex;align-items:center;gap:8px;margin-bottom:4px;"><i class="ti ti-key"></i> Password Series</div>
+          <div style="font-size:12px;color:#555;margin-bottom:12px;">Each series tries 4 passwords per number.</div>
+          <div class="series-grid">
+            <div class="ser-item selected" id="ser-0" onclick="selSeries(0)"><div class="ser-radio"></div><div class="ser-code">F-10</div><div class="ser-desc">First10, +@, +a, First8</div></div>
+            <div class="ser-item" id="ser-1" onclick="selSeries(1)"><div class="ser-radio"></div><div class="ser-code">F-11</div><div class="ser-desc">First11, +@, +a, First8</div></div>
+            <div class="ser-item" id="ser-2" onclick="selSeries(2)"><div class="ser-radio"></div><div class="ser-code">L-10</div><div class="ser-desc">Last10, +@, +a, Last8</div></div>
+            <div class="ser-item" id="ser-3" onclick="selSeries(3)"><div class="ser-radio"></div><div class="ser-code">L-11</div><div class="ser-desc">Last11, +@, +a, Last8</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-file-spreadsheet"></i> 2. Target Matrix (Excel)</div>
+          <div class="card-sub">Select the .xlsx payload containing target credentials.</div>
+          <div class="excel-row"><button class="btn-excel"><i class="ti ti-folder-open" style="font-size:13px;"></i> Select Excel File</button><div class="excel-file">No file selected...</div></div>
+          <div class="rows-box" style="margin-top:8px;">Rows Detected: - &nbsp; Ready Defaults: -</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-search"></i> 3. Find Gmails</div>
+          <div style="font-size:12px;color:#555;margin-bottom:8px;">Check if Gmail accounts exist by typing email/phone on the sign-in page.</div>
+          <div style="font-size:11px;color:#22c55e;margin-bottom:6px;">Concurrent Threads (Workers)</div>
+          <input class="f-inp" value="5" type="number" style="max-width:280px;" />
+        </div>
+      </div>
+      <!-- Excel for steps 1-4 -->
+      <div class="card" id="excel-main">
+        <div class="card-title"><i class="ti ti-file-spreadsheet"></i> 2. Target Matrix (Excel)</div>
+        <div class="card-sub">Select the .xlsx payload containing target credentials.</div>
+        <div class="excel-row"><button class="btn-excel"><i class="ti ti-folder-open" style="font-size:13px;"></i> Select Excel File</button><div class="excel-file">No file selected...</div></div>
+        <div class="rows-box">Rows Detected: - &nbsp; Ready Defaults: -</div>
+      </div>
+      <div class="action-bar">
+        <button class="btn-start"><i class="ti ti-player-play" style="font-size:14px;"></i> Start Processing</button>
+        <button class="btn-stop-proc"><i class="ti ti-player-stop" style="font-size:14px;"></i> Stop Processing</button>
+        <button class="btn-clear-d"><i class="ti ti-refresh" style="font-size:14px;"></i> Clear Dashboard</button>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="page" id="page-results">
+      <div class="pg-title">Report Ledger</div>
+      <div class="pg-sub">Post-execution analytics and payload outputs.</div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-history"></i> Execution History</div>
+        <div class="card-sub">Auto-generated reports from the <code>/output</code> directory.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="tab-btn" id="auto-btn" onclick="this.classList.toggle('active-tab')"><i class="ti ti-scan" style="font-size:12px;"></i> Auto-detect Step</button>
+          <button class="gen-rpt-btn"><i class="ti ti-file-analytics" style="font-size:12px;"></i> Generate Report</button>
+          <button class="del-btn-r"><i class="ti ti-trash" style="font-size:12px;"></i> Delete All Reports</button>
+        </div>
+        <div class="empty-msg">No execution ledgers found.</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-file-spreadsheet" style="color:#a5b4fc;"></i> XLS Template Generator</div>
+        <div class="card-sub">Generate a blank Excel template with the required columns for each step.</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <select class="step-sel"><option>Step 1 - Language/Activity</option><option>Step 2 - Security/Modification</option><option>Step 3 - Maps Reviews</option><option>Step 4 - Account Appeals</option><option>Step 5 - Find Gmails</option></select>
+          <button class="xls-gen-btn"><i class="ti ti-file-plus" style="font-size:12px;"></i> Generate Template</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="page" id="page-config">
+      <div class="pg-title">System Configuration</div>
+      <div class="pg-sub">Edit and save runtime settings. Changes apply on next run.</div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-cpu"></i> NST Browser API</div>
+        <div class="card-sub">Anti-detect browser engine — <code>config/browser.json</code></div>
+        <div class="cfg-lbl">NST API Key</div>
+        <div class="cfg-inp-row"><input class="cfg-inp" type="password" placeholder="Enter your NST Browser API key" style="flex:1;" /><button class="icon-btn"><i class="ti ti-eye"></i></button></div>
+        <div class="cfg-grid2">
+          <div><div class="cfg-lbl">API Base URL</div><input class="cfg-inp" value="http://localhost:8848/api/v2" /></div>
+          <div><div class="cfg-lbl">NST Status</div><div class="status-row"><span class="dot-red"></span><span style="font-size:12px;color:#ef4444;flex:1;">Error checking status</span><button class="check-btn"><i class="ti ti-refresh" style="font-size:11px;"></i> Check</button></div></div>
+        </div>
+        <button class="save-btn"><i class="ti ti-device-floppy" style="font-size:12px;"></i> Save NST Config</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-key"></i> Nexus API</div>
+        <div class="card-sub">External REST API at <code>/api/nexus/v2/</code> — set a key to protect it, or leave empty for open access.</div>
+        <div class="cfg-lbl">Nexus API Key</div>
+        <div class="cfg-inp-row"><input class="cfg-inp" type="password" placeholder="Optional — leave empty for no auth" style="flex:1;" /><button class="icon-btn"><i class="ti ti-eye"></i></button><button class="gen-sm"><i class="ti ti-cpu" style="font-size:11px;"></i> Generate</button></div>
+        <div class="hint-txt">Use x-api-key header when calling the Nexus API externally.</div>
+        <button class="save-btn"><i class="ti ti-device-floppy" style="font-size:12px;"></i> Save Nexus API Key</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-adjustments-horizontal"></i> Browser &amp; Processing</div>
+        <div class="card-sub">From <code>config/settings.json</code></div>
+        <div class="cfg-grid2">
+          <div><div class="cfg-lbl">Headless Mode</div><select class="select-inp"><option>Off (show browser)</option><option>On (headless)</option></select></div>
+          <div><div class="cfg-lbl">Slow Mo (ms)</div><input class="cfg-inp" value="500" type="number" /></div>
+          <div><div class="cfg-lbl">Page Timeout (ms)</div><input class="cfg-inp" value="60000" type="number" /></div>
+          <div><div class="cfg-lbl">Default Workers</div><input class="cfg-inp" value="5" type="number" /></div>
+          <div><div class="cfg-lbl">Max Retries</div><input class="cfg-inp" value="3" type="number" /></div>
+          <div><div class="cfg-lbl">Retry Delay (s)</div><input class="cfg-inp" value="5" type="number" /></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-clock"></i> Timing Delays</div>
+        <div class="card-sub">Page load and typing delays (seconds)</div>
+        <div class="cfg-grid2">
+          <div><div class="cfg-lbl">Page Load Delay (s)</div><input class="cfg-inp" value="3" type="number" /></div>
+          <div><div class="cfg-lbl">Typing Delay (ms)</div><input class="cfg-inp" value="100" type="number" /></div>
+          <div><div class="cfg-lbl">Action Delay (s)</div><input class="cfg-inp" value="1" type="number" /></div>
+          <div><div class="cfg-lbl">Between Accounts (s)</div><input class="cfg-inp" value="5" type="number" /></div>
+        </div>
+        <div class="bottom-bar"><button class="save-btn"><i class="ti ti-device-floppy" style="font-size:12px;"></i> Save Configuration</button><button class="reload-btn"><i class="ti ti-refresh" style="font-size:12px;"></i> Reload from Disk</button></div>
+      </div>
+    </div>
+
+    <!-- PROXY MANAGER - FULL -->
+    <div class="page" id="page-proxy">
+      <div class="pg-title">Proxy Manager</div>
+      <div class="pg-sub">Configure proxy rotation for worker threads. Each worker gets its own unique IP.</div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-network"></i> Connection Mode</div>
+        <div class="card-sub">Choose how worker browsers connect to the internet.</div>
+        <div class="mode-grid">
+          <div class="mode-opt selected" id="mode-local" onclick="selMode('local')"><div class="mode-opt-icon"><i class="ti ti-device-desktop"></i></div><div class="mode-opt-title">Local IP</div><div class="mode-opt-sub">Use machine's own IP address</div></div>
+          <div class="mode-opt" id="mode-pool" onclick="selMode('pool')"><div class="mode-opt-icon"><i class="ti ti-shield"></i></div><div class="mode-opt-title">Proxy Pool</div><div class="mode-opt-sub">Each worker gets a unique proxy</div></div>
+        </div>
+        <div class="mode-status"><span class="dot-sm"></span> Mode: <span id="mode-lbl">Local IP — workers use machine IP address</span></div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:6px;">Proxy List</div>
+        <div style="font-size:12px;color:#555;margin-bottom:8px;">One proxy per line. Supported formats:</div>
+        <div class="proxy-formats">
+          <code>ip:port</code> &nbsp; 192.168.1.1:8080<br>
+          <code>ip:port:user:pass</code> &nbsp; 1.2.3.4:3128:john:secret<br>
+          <code>user:pass@ip:port</code> &nbsp; john:secret@1.2.3.4:3128<br>
+          <code>http://user:pass@ip:port</code> &nbsp; http://john:secret@1.2.3.4:3128
+        </div>
+        <textarea class="proxy-ta" id="proxy-ta" oninput="updateProxy()" placeholder="Paste proxies here..."></textarea>
+        <div class="proxy-count-row">
+          <span id="proxy-cnt" style="color:#555;">0 proxies</span>
+          <span id="proxy-ok" style="color:#444;font-size:12px;">No proxies added yet.</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-fingerprint"></i> Browser Fingerprint</div>
+        <div class="card-sub">Unique identity per worker — OS, User-Agent &amp; Timezone. Defeats browser fingerprint detection.</div>
+        <div class="sec-div">OPERATING SYSTEM</div>
+        <div style="font-size:12px;color:#555;margin-bottom:10px;">Controls the User-Agent string and navigator.platform each worker presents to websites.</div>
+        <div class="os-grid">
+          <div class="os-btn" id="os-random" onclick="selOS('random')"><div class="os-btn-icon"><i class="ti ti-refresh"></i></div><div class="os-btn-title">Random</div><div class="os-btn-sub">Different OS per worker</div></div>
+          <div class="os-btn selected" id="os-windows" onclick="selOS('windows')"><div class="os-btn-icon"><i class="ti ti-brand-windows"></i></div><div class="os-btn-title">Windows</div><div class="os-btn-sub">Win32 / x64</div></div>
+          <div class="os-btn" id="os-macos" onclick="selOS('macos')"><div class="os-btn-icon"><i class="ti ti-brand-apple"></i></div><div class="os-btn-title">macOS</div><div class="os-btn-sub">Intel / ARM</div></div>
+          <div class="os-btn" id="os-linux" onclick="selOS('linux')"><div class="os-btn-icon"><i class="ti ti-brand-ubuntu"></i></div><div class="os-btn-title">Linux</div><div class="os-btn-sub">x86_64</div></div>
+          <div class="os-btn" id="os-android" onclick="selOS('android')"><div class="os-btn-icon"><i class="ti ti-brand-android"></i></div><div class="os-btn-title">Android</div><div class="os-btn-sub">Mobile UA</div></div>
+        </div>
+        <div style="font-size:11px;color:#555;margin-bottom:5px;">User-Agent:</div>
+        <div class="ua-box" id="ua-box">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36</div>
+        <div class="sec-div">TIMEZONE SOURCE</div>
+        <div style="font-size:12px;color:#555;margin-bottom:10px;">When Proxy mode is ON, timezone is auto-detected from each proxy's IP address. Workers without a proxy use a random timezone from a global pool.</div>
+        <div class="tz-grid">
+          <div class="tz-opt selected" id="tz-auto" onclick="selTZ('auto')"><div class="tz-title"><i class="ti ti-map-pin" style="font-size:12px;"></i> Auto from IP</div><div class="tz-sub">Geo-detect via ip-api.com</div></div>
+          <div class="tz-opt" id="tz-random" onclick="selTZ('random')"><div class="tz-title"><i class="ti ti-world" style="font-size:12px;"></i> Random Pool</div><div class="tz-sub">Pick from 35+ global timezones</div></div>
+        </div>
+        <div class="fp-note">Each worker gets a unique Chrome version (120–131) + OS + timezone combination. No two workers share the same fingerprint.</div>
+        <div class="btn-row"><button class="save-btn"><i class="ti ti-device-floppy" style="font-size:12px;"></i> Save Fingerprint</button><button class="reload-btn"><i class="ti ti-refresh" style="font-size:12px;"></i> Reload</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-bug"></i> Debug Browser</div>
+        <div class="card-sub">Launch a real browser with your current proxy + fingerprint applied. Stays open until manually closed — use it to verify IP, timezone, and User-Agent before running a job.</div>
+        <div class="debug-grid">
+          <div><div class="d-lbl">Browsers to Open</div><input class="d-inp" type="number" value="1" min="1" max="10" /></div>
+          <div><div class="d-lbl">Test URL</div><select class="d-sel"><option>ipinfo.io — IP + City + Timezone (JSON)</option><option>whatismybrowser.com — Full UA Detection</option><option>browserleaks.com — Fingerprint Leak Test</option></select></div>
+        </div>
+        <div class="debug-none">No debug browsers running</div>
+        <div class="debug-note">Browser opens with the exact proxy &amp; fingerprint assigned to Worker 1 (and Worker 2, 3… if you open multiple). No accounts are touched.</div>
+        <div class="btn-row"><button class="launch-btn"><i class="ti ti-rocket" style="font-size:12px;"></i> Launch Debug Browser</button><button class="close-all-btn"><i class="ti ti-x" style="font-size:12px;"></i> Close All</button></div>
+      </div>
+      <div class="btn-row" style="margin-bottom:20px;"><button class="save-btn"><i class="ti ti-device-floppy" style="font-size:12px;"></i> Save Proxy Settings</button><button class="reload-btn"><i class="ti ti-refresh" style="font-size:12px;"></i> Reload from Disk</button></div>
+    </div>
+
+    <!-- TOOLS - FULL -->
+    <div class="page active" id="page-tools">
+      <div class="pg-title">Tools</div>
+      <div class="pg-sub">Screenshots, authenticator files, cleanup, and password management.</div>
+      <div class="tools-tabs">
+        <div class="t-tab active" onclick="showTool('screenshots',this)"><i class="ti ti-photo" style="font-size:13px;"></i> Screenshots</div>
+        <div class="t-tab" onclick="showTool('auth',this)"><i class="ti ti-key" style="font-size:13px;"></i> Authenticator Files</div>
+        <div class="t-tab" onclick="showTool('garbage',this)"><i class="ti ti-trash" style="font-size:13px;"></i> Garbage Cleaner</div>
+        <div class="t-tab" onclick="showTool('totp',this)"><i class="ti ti-shield-lock" style="font-size:13px;"></i> TOTP</div>
+        <div class="t-tab" onclick="showTool('cache',this)"><i class="ti ti-browser" style="font-size:13px;"></i> Browser Cache</div>
+        <div class="t-tab" onclick="showTool('license',this)"><i class="ti ti-license" style="font-size:13px;"></i> License</div>
+      </div>
+
+      <!-- Screenshots -->
+      <div class="tool-panel active" id="tool-screenshots">
+        <input class="tools-search" placeholder="Search screenshots by filename..." id="ss-search" oninput="filterSS()" />
+        <div class="tools-count" id="ss-count">0 files</div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="no-files" id="ss-empty">No screenshots found</div>
+          <div class="file-list" id="ss-list" style="display:none;">
+            <div class="file-item"><div class="file-name"><i class="ti ti-photo" style="font-size:14px;"></i> password_change_final_010157.png</div><div class="file-meta">37.2 KB · 2026-06-25 01:02</div></div>
+            <div class="file-item"><div class="file-name"><i class="ti ti-photo" style="font-size:14px;"></i> password_change_before_010157.png</div><div class="file-meta">54.0 KB · 2026-06-25 01:01</div></div>
+            <div class="file-item"><div class="file-name"><i class="ti ti-photo" style="font-size:14px;"></i> password_change_final_005938.png</div><div class="file-meta">20.4 KB · 2026-06-25 01:00</div></div>
+            <div class="file-item"><div class="file-name"><i class="ti ti-photo" style="font-size:14px;"></i> password_change_before_005938.png</div><div class="file-meta">53.7 KB · 2026-06-25 00:59</div></div>
+            <div class="file-item"><div class="file-name"><i class="ti ti-photo" style="font-size:14px;"></i> password_change_final_005832.png</div><div class="file-meta">37.2 KB · 2026-06-25 00:58</div></div>
+            <div class="file-item"><div class="file-name"><i class="ti ti-photo" style="font-size:14px;"></i> password_change_before_005832.png</div><div class="file-meta">54.0 KB · 2026-06-25 00:58</div></div>
+          </div>
+        </div>
+        <div class="pagination" id="ss-pag" style="display:none;"><button class="pg-btn">← Prev</button><span>Page 1 of 64</span><button class="pg-btn">Next →</button></div>
+      </div>
+
+      <!-- Authenticator Files -->
+      <div class="tool-panel" id="tool-auth">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-key"></i> Authenticator Files</div>
+          <div class="card-sub">Manage authenticator export files for TOTP-enabled accounts.</div>
+          <div class="no-files">No authenticator files found.</div>
+        </div>
+      </div>
+
+      <!-- Garbage Cleaner -->
+      <div class="tool-panel" id="tool-garbage">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-trash"></i> Garbage Cleaner</div>
+          <div class="card-sub">Remove temporary files, logs, and other junk generated during processing.</div>
+          <div style="font-size:12px;color:#555;margin-bottom:4px;">This will delete all temp files in the working directory.</div>
+          <button class="garbage-btn"><i class="ti ti-trash" style="font-size:13px;"></i> Clean All Garbage</button>
+        </div>
+      </div>
+
+      <!-- TOTP -->
+      <div class="tool-panel" id="tool-totp">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-shield-lock"></i> TOTP Generator</div>
+          <div class="card-sub">Generate time-based one-time passwords from authenticator keys.</div>
+          <div class="cfg-lbl" style="margin-bottom:5px;">Authenticator Key (Base32)</div>
+          <input class="totp-tool-inp" placeholder="Paste authenticator key here..." id="totp-tool-key" oninput="calcTotpTool()" />
+          <div class="totp-result">
+            <div style="font-size:11px;color:#555;margin-bottom:8px;">Current OTP Code</div>
+            <div class="totp-big" id="totp-tool-code">--- ---</div>
+            <div style="font-size:11px;color:#555;margin-top:8px;">Refreshes every 30 seconds</div>
+          </div>
+          <button class="cache-btn" onclick="copyTotpTool()"><i class="ti ti-copy" style="font-size:13px;"></i> Copy Code</button>
+        </div>
+      </div>
+
+      <!-- Browser Cache -->
+      <div class="tool-panel" id="tool-cache">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-browser"></i> Browser Cache</div>
+          <div class="card-sub">Clear cached browser data for all worker profiles.</div>
+          <div style="font-size:12px;color:#555;margin-bottom:4px;">Clears cookies, cache, localStorage and session data from all worker Chrome instances.</div>
+          <button class="cache-btn"><i class="ti ti-refresh" style="font-size:13px;"></i> Clear Browser Cache</button>
+        </div>
+      </div>
+
+      <!-- License -->
+      <div class="tool-panel" id="tool-license">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-license"></i> License</div>
+          <div class="card-sub">Your current license information and activation status.</div>
+          <div class="license-box">
+            <div class="lic-row"><span class="lic-key">License Type:</span><span class="lic-val">PRO — Individual Seat</span></div>
+            <div class="lic-row"><span class="lic-key">Status:</span><span class="lic-val" style="color:#22c55e;">✓ Active</span></div>
+            <div class="lic-row"><span class="lic-key">Days Remaining:</span><span class="lic-val">18 days</span></div>
+            <div class="lic-row"><span class="lic-key">License Key:</span><span class="lic-val">PRO-****-****-****-XXXX</span></div>
+            <div class="lic-row"><span class="lic-key">Registered To:</span><span class="lic-val">Hassan (mh10101415@gmail.com)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="page" id="page-about">
+      <div class="pg-title">About MailNexus Pro</div>
+      <div class="pg-sub">Version 0.0.0</div>
+      <div class="about-grid">
+        <div class="about-card">
+          <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:8px;"><i class="ti ti-cpu"></i> Engine Architecture</div>
+          <div class="about-row"><span class="about-key">Infrastructure:</span><span class="about-val">Python Flask / Node.js Electron</span></div>
+          <div class="about-row"><span class="about-key">Concurrency:</span><span class="about-val">Up to 10 Headless Ghost Threads</span></div>
+          <div class="about-row"><span class="about-key">Speed:</span><span class="about-val">Approx. 100x Human Equivalent</span></div>
+          <div class="about-row"><span class="about-key">License:</span><span class="about-val">Enterprise / Individual Seat</span></div>
+          <div class="warning-box"><div class="warning-title">⚠ Strict Liability Notice</div><div class="warning-text">MailNexus acts as a high-speed automaton. Route traffic via authentic Residential Proxies. The developer assumes zero liability for IP blacklisting, mass bans, or payload attrition.</div></div>
+        </div>
+        <div class="about-card">
+          <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:8px;"><i class="ti ti-code"></i> Developer Imprint</div>
+          <div class="about-row"><span class="about-key">Creator:</span><span class="about-val">Hassan</span></div>
+          <div class="about-row"><span class="about-key">Email:</span><span class="about-val"><a href="#">mh10101415@gmail.com</a></span></div>
+          <div class="about-row"><span class="about-key">WhatsApp:</span><span class="about-val"><a href="#">+923081876063</a></span></div>
+          <div class="about-row"><span class="about-key">Version:</span><span class="about-val">0.0.0</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var selSteps=new Set(), linkedOn=false, totpOpen=true;
+
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+}
+function showTool(id,el){
+  document.querySelectorAll('.tool-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.t-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tool-'+id).classList.add('active');
+  el.classList.add('active');
+}
+function toggleStep(n){
+  var el=document.getElementById('strat-'+n),panel=document.getElementById('ops-'+n);
+  var excel=document.getElementById('excel-main');
+  if(selSteps.has(n)){selSteps.delete(n);el.classList.remove('selected');panel.classList.remove('visible');}
+  else{selSteps.add(n);el.classList.add('selected');panel.classList.add('visible');}
+  excel.style.display=(selSteps.has(5)&&selSteps.size===1)?'none':'block';
+  updateLinked();
+}
+function updateLinked(){
+  var t=document.getElementById('linked-toggle'),l=document.getElementById('linked-lbl');
+  if(selSteps.size>=2){t.classList.remove('off');t.classList.add('on');linkedOn=true;l.textContent='Linked Mode — Active. Single login, all selected ops in one session.';}
+  else{t.classList.remove('on');t.classList.add('off');linkedOn=false;l.textContent='Linked Mode — Select 2+ steps to enable. Linked = single login, all ops in one session.';}
+}
+function toggleLinked(){if(selSteps.size>=2){var t=document.getElementById('linked-toggle');if(linkedOn){t.classList.remove('on');t.classList.add('off');linkedOn=false;}else{t.classList.remove('off');t.classList.add('on');linkedOn=true;}}}
+function toggleOp(el){el.classList.toggle('active');}
+function selAll(g){document.querySelectorAll('#'+g+' .op-btn').forEach(b=>b.classList.add('active'));}
+function deselAll(g){document.querySelectorAll('#'+g+' .op-btn').forEach(b=>b.classList.remove('active'));}
+function selSeries(n){for(var i=0;i<4;i++)document.getElementById('ser-'+i).classList.remove('selected');document.getElementById('ser-'+n).classList.add('selected');}
+function toggleTotp(){totpOpen=!totpOpen;document.getElementById('totp-body').style.display=totpOpen?'block':'none';document.getElementById('totp-chev').className=totpOpen?'ti ti-chevron-up':'ti ti-chevron-down';}
+function calcTotp(){var k=document.getElementById('totp-key').value;document.getElementById('totp-dig').textContent=k.length>4?'4 8 3  2 9 1':'-- -- --';document.getElementById('totp-fill').style.width=k.length>4?'45%':'0%';}
+function copyTotp(){var t=document.getElementById('totp-dig').textContent.replace(/\s/g,'');if(t!=='------'&&navigator.clipboard)navigator.clipboard.writeText(t);}
+function selMode(m){document.getElementById('mode-local').classList.remove('selected');document.getElementById('mode-pool').classList.remove('selected');document.getElementById('mode-'+m).classList.add('selected');document.getElementById('mode-lbl').textContent=m==='local'?'Local IP — workers use machine IP address':'Proxy Pool — each worker gets a unique proxy';}
+function updateProxy(){var ta=document.getElementById('proxy-ta');var n=ta.value.split('\n').filter(l=>l.trim().length>0).length;document.getElementById('proxy-cnt').textContent=n+' '+(n===1?'proxy':'proxies');var ok=document.getElementById('proxy-ok');ok.textContent=n>0?'✓ '+n+' proxies available for 5 workers — each worker gets a unique proxy.':'No proxies added yet.';ok.style.color=n>0?'#22c55e':'#444';}
+var uaMap={random:'Mozilla/5.0 (RANDOM OS) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',windows:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',macos:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36',linux:'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/129.0.0.0 Safari/537.36',android:'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/128.0.0.0 Mobile Safari/537.36'};
+function selOS(os){['random','windows','macos','linux','android'].forEach(o=>document.getElementById('os-'+o).classList.remove('selected'));document.getElementById('os-'+os).classList.add('selected');document.getElementById('ua-box').textContent=uaMap[os];}
+function selTZ(tz){document.getElementById('tz-auto').classList.remove('selected');document.getElementById('tz-random').classList.remove('selected');document.getElementById('tz-'+tz).classList.add('selected');}
+function filterSS(){var q=document.getElementById('ss-search').value.toLowerCase();var cnt=document.getElementById('ss-count');var empty=document.getElementById('ss-empty');var list=document.getElementById('ss-list');var pag=document.getElementById('ss-pag');if(q.length===0){cnt.textContent='0 files';empty.style.display='block';list.style.display='none';pag.style.display='none';return;}cnt.textContent='3171 files';empty.style.display='none';list.style.display='block';pag.style.display='flex';}
+function calcTotpTool(){var k=document.getElementById('totp-tool-key').value;document.getElementById('totp-tool-code').textContent=k.length>4?'483 291':'--- ---';}
+function copyTotpTool(){var t=document.getElementById('totp-tool-code').textContent;if(t!=='--- ---'&&navigator.clipboard)navigator.clipboard.writeText(t.replace(/\s/g,''));}
+</script>
